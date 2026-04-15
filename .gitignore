@@ -1,0 +1,43 @@
+# Environment & secrets
+.env
+*.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+venv/
+env/
+.venv/
+*.egg-info/
+dist/
+build/
+
+# Vector store (re-generate from source PDFs)
+chroma_db/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Logs
+*.log
+logs/
+
+# Data (keep structure, ignore large files)
+data/documents/*.pdf
+!data/documents/.gitkeep
+data/documents/sample_*.txt
+
+# Test artifacts
+.pytest_cache/
+htmlcov/
+.coverage

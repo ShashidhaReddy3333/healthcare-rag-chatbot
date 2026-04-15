@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Healthcare RAG Chatbot</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.development.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.development.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --primary-light: #eff6ff;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --gray-50: #f9fafb;
+      --gray-100: #f3f4f6;
+      --gray-200: #e5e7eb;
+      --gray-300: #d1d5db;
+      --gray-400: #9ca3af;
+      --gray-500: #6b7280;
+      --gray-600: #4b5563;
+      --gray-700: #374151;
+      --gray-800: #1f2937;
+      --gray-900: #111827;
+      --sidebar-width: 300px;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(0,0,0,.1), 0 1px 2px rgba(0,0,0,.06);
+      --shadow-md: 0 4px 6px -1px rgba(0,0,0,.1), 0 2px 4px -1px rgba(0,0,0,.06);
+    }
+    html, body, #root { height: 100%; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+    body { background: var(--gray-50); color: var(--gray-800); }
+
+    /* Layout */
+    .app { display: flex; height: 100vh; overflow: hidden; }
+
+    /* Sidebar */
+    .sidebar {
+      width: var(--sidebar-width); min-width: var(--sidebar-width);
+      background: white; border-right: 1px solid var(--gray-200);
+      display: flex; flex-direction: column; overflow-y: auto;
+    }
+    .sidebar-header {
+      padding: 20px; border-bottom: 1px solid var(--gray-100);
+      display: flex; align-items: center; gap: 12px;
+    }
+    .sidebar-logo {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: var(--primary); display: flex; align-items: center; justify-content: center;
+      color: white; font-size: 18px;
+    }
+    .sidebar-title { font-size: 15px; font-weight: 700; color: var(--gray-900); }
+    .sidebar-sub { font-size: 12px; color: var(--gray-500); margin-top: 2px; }
+
+    .sidebar-section { padding: 16px; border-bottom: 1px solid var(--gray-100); }
+    .section-label {
+      font-size: 11px; font-weight: 600; color: var(--gray-400);
+      text-transform: uppercase; letter-spacing: .05em; margin-bottom: 10px;
+    }
+
+    /* Status badge */
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 500;
+    }
+    .status-badge.ready { background: #dcfce7; color: var(--success); }
+    .status-badge.loading { background: #fef3c7; color: var(--warning); }
+    .status-badge.error { background: #fee2e2; color: var(--danger); }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+    /* Stats */
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stat-card {
+      background: var(--gray-50); border-radius: 8px; padding: 10px 12px;
+      text-align: center;
+    }
+    .stat-value { font-size: 20px; font-weight: 700; color: var(--primary); }
+    .stat-label { font-size: 11px; color: var(--gray-500); margin-top: 2px; }
+
+    /* Source tags */
+    .source-list { display: flex; flex-direction: column; gap: 4px; }
+    .source-tag {
+      font-size: 11px; padding: 3px 8px; border-radius: 4px;
+      background: var(--primary-light); color: var(--primary);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+
+    /* Upload area */
+    .upload-area {
+      border: 2px dashed var(--gray-300); border-radius: var(--radius);
+      padding: 16px; text-align: center; cursor: pointer; transition: all .2s;
+    }
+    .upload-area:hover { border-color: var(--primary); background: var(--primary-light); }
+    .upload-area.dragging { border-color: var(--primary); background: var(--primary-light); }
+    .upload-icon { font-size: 24px; color: var(--gray-400); margin-bottom: 8px; }
+    .upload-text { font-size: 12px; color: var(--gray-500); }
+    .upload-text strong { color: var(--primary); }
+    #file-input { display: none; }
+
+    /* Upload progress */
+    .upload-status {
+      margin-top: 8px; padding: 8px 10px; border-radius: 8px;
+      font-size: 12px; display: flex; align-items: center; gap: 8px;
+    }
+    .upload-status.uploading { background: #fef3c7; color: var(--warning); }
+    .upload-status.success { background: #dcfce7; color: var(--success); }
+    .upload-status.error { background: #fee2e2; color: var(--danger); }
+
+    /* Settings */
+    .setting-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .setting-label { font-size: 13px; color: var(--gray-700); }
+    .setting-desc { font-size: 11px; color: var(--gray-400); margin-top: 2px; }
+    .range-wrapper { display: flex; align-items: center; gap: 8px; }
+    input[type="range"] { width: 90px; accent-color: var(--primary); }
+    .range-val {
+      min-width: 22px; height: 22px; border-radius: 4px;
+      background: var(--primary); color: white;
+      font-size: 12px; font-weight: 600;
+      display: flex; align-items: center; justify-content: center;
+    }
+    /* Toggle */
+    .toggle { position: relative; width: 38px; height: 22px; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider {
+      position: absolute; inset: 0; border-radius: 99px;
+      background: var(--gray-300); cursor: pointer; transition: .3s;
+    }
+    .toggle-slider::before {
+      content: ''; position: absolute; width: 16px; height: 16px;
+      left: 3px; top: 3px; border-radius: 50%;
+      background: white; transition: .3s;
+    }
+    .toggle input:checked + .toggle-slider { background: var(--primary); }
+    .toggle input:checked + .toggle-slider::before { transform: translateX(16px); }
+
+    /* Clear button */
+    .btn {
+      width: 100%; padding: 9px; border-radius: 8px; border: none;
+      font-size: 13px; font-weight: 500; cursor: pointer; transition: all .15s;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-ghost { background: var(--gray-100); color: var(--gray-600); }
+    .btn-ghost:hover { background: var(--gray-200); }
+    .btn-danger { background: #fee2e2; color: var(--danger); }
+    .btn-danger:hover { background: #fecaca; }
+
+    /* Main chat area */
+    .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+    /* Chat header */
+    .chat-header {
+      padding: 14px 24px; background: white;
+      border-bottom: 1px solid var(--gray-200);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .chat-title { font-size: 16px; font-weight: 700; color: var(--gray-900); }
+    .chat-subtitle { font-size: 12px; color: var(--gray-500); margin-top: 2px; }
+
+    /* Disclaimer */
+    .disclaimer {
+      margin: 0 16px 0; padding: 8px 14px;
+      background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px;
+      font-size: 12px; color: #92400e;
+      display: flex; align-items: flex-start; gap: 8px;
+    }
+    .disclaimer i { margin-top: 1px; flex-shrink: 0; color: var(--warning); }
+
+    /* Messages */
+    .messages-container {
+      flex: 1; overflow-y: auto; padding: 16px 24px;
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    .messages-container::-webkit-scrollbar { width: 6px; }
+    .messages-container::-webkit-scrollbar-thumb { background: var(--gray-300); border-radius: 3px; }
+
+    /* Welcome screen */
+    .welcome {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center;
+      padding: 32px; color: var(--gray-500);
+    }
+    .welcome-icon {
+      width: 64px; height: 64px; border-radius: 16px;
+      background: var(--primary-light); display: flex;
+      align-items: center; justify-content: center;
+      font-size: 28px; color: var(--primary); margin-bottom: 16px;
+    }
+    .welcome h2 { font-size: 20px; color: var(--gray-700); margin-bottom: 8px; }
+    .welcome p { font-size: 14px; max-width: 400px; line-height: 1.6; }
+    .suggestion-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; justify-content: center; }
+    .chip {
+      padding: 7px 14px; border-radius: 99px; font-size: 13px;
+      background: white; border: 1px solid var(--gray-200);
+      color: var(--gray-600); cursor: pointer; transition: all .15s;
+    }
+    .chip:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
+
+    /* Message bubble */
+    .message { display: flex; gap: 10px; animation: fadeSlideIn .2s ease; }
+    @keyframes fadeSlideIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    .message.user { flex-direction: row-reverse; }
+    .avatar {
+      width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; font-size: 14px;
+    }
+    .avatar.user { background: var(--primary); color: white; }
+    .avatar.assistant { background: var(--gray-100); color: var(--primary); border: 1px solid var(--gray-200); }
+    .bubble {
+      max-width: 70%; padding: 12px 16px; border-radius: var(--radius);
+      font-size: 14px; line-height: 1.6; box-shadow: var(--shadow);
+    }
+    .bubble.user {
+      background: var(--primary); color: white; border-bottom-right-radius: 4px;
+    }
+    .bubble.assistant {
+      background: white; color: var(--gray-800); border-bottom-left-radius: 4px;
+      border: 1px solid var(--gray-200);
+    }
+    .bubble p { margin-bottom: 6px; }
+    .bubble p:last-child { margin-bottom: 0; }
+
+    /* Sources */
+    .sources-toggle {
+      display: inline-flex; align-items: center; gap: 6px;
+      margin-top: 10px; padding: 5px 10px; border-radius: 6px;
+      background: var(--gray-50); border: 1px solid var(--gray-200);
+      font-size: 12px; color: var(--gray-600); cursor: pointer;
+      transition: all .15s;
+    }
+    .sources-toggle:hover { background: var(--primary-light); color: var(--primary); border-color: var(--primary); }
+    .sources-panel { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .source-card {
+      padding: 10px 12px; border-radius: 8px;
+      background: var(--gray-50); border-left: 3px solid var(--primary);
+      font-size: 12px;
+    }
+    .source-card-title { font-weight: 600; color: var(--gray-700); margin-bottom: 4px; }
+    .source-card-snippet { color: var(--gray-500); line-height: 1.5; }
+
+    /* Typing indicator */
+    .typing { display: flex; align-items: center; gap: 4px; padding: 12px 16px; }
+    .typing-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--gray-400); animation: bounce .6s ease infinite;
+    }
+    .typing-dot:nth-child(2) { animation-delay: .1s; }
+    .typing-dot:nth-child(3) { animation-delay: .2s; }
+    @keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-4px)} }
+
+    /* Input bar */
+    .input-bar {
+      padding: 14px 24px; background: white;
+      border-top: 1px solid var(--gray-200);
+    }
+    .input-form {
+      display: flex; gap: 10px; align-items: flex-end;
+      background: var(--gray-50); border: 1.5px solid var(--gray-200);
+      border-radius: 14px; padding: 10px 14px; transition: border-color .15s;
+    }
+    .input-form:focus-within { border-color: var(--primary); background: white; }
+    .input-textarea {
+      flex: 1; border: none; background: transparent; resize: none;
+      font-size: 14px; color: var(--gray-800); outline: none;
+      font-family: inherit; line-height: 1.5; max-height: 120px;
+    }
+    .input-textarea::placeholder { color: var(--gray-400); }
+    .send-btn {
+      width: 36px; height: 36px; border-radius: 10px; border: none;
+      background: var(--primary); color: white; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; flex-shrink: 0; transition: background .15s;
+    }
+    .send-btn:hover { background: var(--primary-dark); }
+    .send-btn:disabled { background: var(--gray-300); cursor: not-allowed; }
+    .input-hint { font-size: 11px; color: var(--gray-400); margin-top: 6px; text-align: right; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+const API = '';  // Same origin — FastAPI serves both
+
+// ── Utility ───────────────────────────────────────────────────────────────────
+function formatAnswer(text) {
+  // Simple markdown-like: bold **text**, line breaks
+  return text
+    .split('\n')
+    .map((line, i) => {
+      const bold = line.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+      return `<p key="${i}" dangerouslySetInnerHTML={{__html: "${bold}"}}></p>`;
+    });
+}
+
+// ── Source Cards ─────────────────────────────────────────────────────────────
+function SourceCard({ source }) {
+  const page = source.page + 1;
+  return (
+    <div className="source-card">
+      <div className="source-card-title">
+        <i className="fa fa-file-medical" style={{marginRight:6,color:'#2563eb'}}></i>
+        {source.source} — page {page}
+      </div>
+      <div className="source-card-snippet">{source.snippet}…</div>
+    </div>
+  );
+}
+
+function SourcesBlock({ sources }) {
+  const [open, setOpen] = useState(false);
+  if (!sources || sources.length === 0) return null;
+  return (
+    <div>
+      <button className="sources-toggle" onClick={() => setOpen(v => !v)}>
+        <i className={`fa fa-chevron-${open ? 'up' : 'down'}`}></i>
+        {sources.length} source{sources.length > 1 ? 's' : ''} used
+      </button>
+      {open && (
+        <div className="sources-panel">
+          {sources.map((s, i) => <SourceCard key={i} source={s} />)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Message Bubble ────────────────────────────────────────────────────────────
+function Message({ msg }) {
+  const isUser = msg.role === 'user';
+  const lines = msg.content.split('\n').filter(Boolean);
+  return (
+    <div className={`message ${msg.role}`}>
+      <div className={`avatar ${msg.role}`}>
+        {isUser ? <i className="fa fa-user"></i> : <i className="fa fa-robot"></i>}
+      </div>
+      <div>
+        <div className={`bubble ${msg.role}`}>
+          {lines.map((line, i) => <p key={i}>{line}</p>)}
+          {!isUser && msg.sources && <SourcesBlock sources={msg.sources} />}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Typing Indicator ──────────────────────────────────────────────────────────
+function TypingIndicator() {
+  return (
+    <div className="message assistant">
+      <div className="avatar assistant"><i className="fa fa-robot"></i></div>
+      <div className="bubble assistant">
+        <div className="typing">
+          <div className="typing-dot"></div>
+          <div className="typing-dot"></div>
+          <div className="typing-dot"></div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Sidebar ───────────────────────────────────────────────────────────────────
+function Sidebar({ stats, onUpload, uploadStatus, settings, onSettingsChange, onClear }) {
+  const [dragging, setDragging] = useState(false);
+  const fileRef = useRef();
+
+  const handleDrop = e => {
+    e.preventDefault();
+    setDragging(false);
+    const file = e.dataTransfer.files[0];
+    if (file) onUpload(file);
+  };
+
+  const handleFileChange = e => {
+    const file = e.target.files[0];
+    if (file) onUpload(file);
+    e.target.value = '';
+  };
+
+  return (
+    <aside className="sidebar">
+      <div className="sidebar-header">
+        <div className="sidebar-logo"><i className="fa fa-hospital"></i></div>
+        <div>
+          <div className="sidebar-title">Healthcare RAG</div>
+          <div className="sidebar-sub">Clinical Q&A Assistant</div>
+        </div>
+      </div>
+
+      {/* Status */}
+      <div className="sidebar-section">
+        <div className="section-label">Status</div>
+        <span className={`status-badge ${stats ? 'ready' : 'loading'}`}>
+          <span className="status-dot"></span>
+          {stats ? 'Knowledge base ready' : 'Loading...'}
+        </span>
+      </div>
+
+      {/* Stats */}
+      {stats && (
+        <div className="sidebar-section">
+          <div className="section-label">Knowledge Base</div>
+          <div className="stat-grid">
+            <div className="stat-card">
+              <div className="stat-value">{stats.total_chunks}</div>
+              <div className="stat-label">Chunks indexed</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-value">{stats.sources.length}</div>
+              <div className="stat-label">Documents</div>
+            </div>
+          </div>
+          {stats.sources.length > 0 && (
+            <div className="source-list" style={{marginTop:10}}>
+              {stats.sources.slice(0,5).map((s, i) => (
+                <div key={i} className="source-tag" title={s}>{s}</div>
+              ))}
+              {stats.sources.length > 5 && (
+                <div className="source-tag" style={{color:'var(--gray-500)'}}>
+                  +{stats.sources.length - 5} more
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Upload */}
+      <div className="sidebar-section">
+        <div className="section-label">Add Documents</div>
+        <div
+          className={`upload-area ${dragging ? 'dragging' : ''}`}
+          onClick={() => fileRef.current.click()}
+          onDrop={handleDrop}
+          onDragOver={e => { e.preventDefault(); setDragging(true); }}
+          onDragLeave={() => setDragging(false)}
+        >
+          <div className="upload-icon"><i className="fa fa-cloud-upload-alt"></i></div>
+          <div className="upload-text">
+            <strong>Click to upload</strong> or drag & drop<br />
+            PDF or TXT files
+          </div>
+        </div>
+        <input ref={fileRef} id="file-input" type="file" accept=".pdf,.txt" onChange={handleFileChange} />
+        {uploadStatus && (
+          <div className={`upload-status ${uploadStatus.type}`}>
+            <i className={`fa ${uploadStatus.type === 'uploading' ? 'fa-spinner fa-spin' : uploadStatus.type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'}`}></i>
+            {uploadStatus.message}
+          </div>
+        )}
+      </div>
+
+      {/* Settings */}
+      <div className="sidebar-section">
+        <div className="section-label">Settings</div>
+        <div className="setting-row">
+          <div>
+            <div className="setting-label">Chunks to retrieve (k)</div>
+            <div className="setting-desc">More = richer context</div>
+          </div>
+          <div className="range-wrapper">
+            <input
+              type="range" min="1" max="10"
+              value={settings.k}
+              onChange={e => onSettingsChange({ ...settings, k: parseInt(e.target.value) })}
+            />
+            <div className="range-val">{settings.k}</div>
+          </div>
+        </div>
+        <div className="setting-row">
+          <div>
+            <div className="setting-label">Use MMR</div>
+            <div className="setting-desc">Diverse results</div>
+          </div>
+          <label className="toggle">
+            <input
+              type="checkbox"
+              checked={settings.useMmr}
+              onChange={e => onSettingsChange({ ...settings, useMmr: e.target.checked })}
+            />
+            <span className="toggle-slider"></span>
+          </label>
+        </div>
+      </div>
+
+      {/* Clear */}
+      <div className="sidebar-section">
+        <button className="btn btn-ghost" onClick={onClear}>
+          <i className="fa fa-trash"></i> Clear chat
+        </button>
+      </div>
+    </aside>
+  );
+}
+
+// ── Suggestions ───────────────────────────────────────────────────────────────
+const SUGGESTIONS = [
+  "What are the diagnostic criteria for Type 2 diabetes?",
+  "What drugs interact dangerously with warfarin?",
+  "How is anaphylaxis managed in an emergency?",
+  "What is the first-line treatment for hypertension?",
+  "Explain the Surviving Sepsis Campaign 1-hour bundle",
+];
+
+// ── Main App ──────────────────────────────────────────────────────────────────
+function App() {
+  const [messages, setMessages] = useState([]);
+  const [input, setInput] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [stats, setStats] = useState(null);
+  const [uploadStatus, setUploadStatus] = useState(null);
+  const [settings, setSettings] = useState({ k: 5, useMmr: true });
+  const bottomRef = useRef();
+  const textareaRef = useRef();
+
+  // Load stats + trigger auto-ingestion
+  useEffect(() => {
+    async function init() {
+      try {
+        // Trigger auto-ingestion if needed
+        await fetch(`${API}/api/ready`);
+        // Load stats
+        const res = await fetch(`${API}/api/stats`);
+        const data = await res.json();
+        setStats(data);
+      } catch(e) {
+        console.error('Init error:', e);
+      }
+    }
+    init();
+  }, []);
+
+  // Scroll to bottom on new message
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, loading]);
+
+  // Auto-resize textarea
+  const handleInputChange = e => {
+    setInput(e.target.value);
+    e.target.style.height = 'auto';
+    e.target.style.height = Math.min(e.target.scrollHeight, 120) + 'px';
+  };
+
+  const sendMessage = useCallback(async (text) => {
+    const question = (text || input).trim();
+    if (!question || loading) return;
+
+    setInput('');
+    if (textareaRef.current) {
+      textareaRef.current.style.height = 'auto';
+    }
+
+    const userMsg = { role: 'user', content: question };
+    setMessages(prev => [...prev, userMsg]);
+    setLoading(true);
+
+    try {
+      const history = messages.map(m => ({ role: m.role, content: m.content }));
+      const res = await fetch(`${API}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          question,
+          chat_history: history,
+          k: settings.k,
+          use_mmr: settings.useMmr,
+        }),
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || 'Request failed');
+      }
+
+      const data = await res.json();
+      const assistantMsg = {
+        role: 'assistant',
+        content: data.answer,
+        sources: data.sources,
+      };
+      setMessages(prev => [...prev, assistantMsg]);
+
+      // Refresh stats after chat
+      try {
+        const statsRes = await fetch(`${API}/api/stats`);
+        setStats(await statsRes.json());
+      } catch(_) {}
+    } catch(e) {
+      setMessages(prev => [...prev, {
+        role: 'assistant',
+        content: `⚠️ Error: ${e.message}. Please check your API key and try again.`,
+        sources: [],
+      }]);
+    } finally {
+      setLoading(false);
+    }
+  }, [input, messages, loading, settings]);
+
+  const handleKeyDown = e => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  };
+
+  const handleUpload = async (file) => {
+    setUploadStatus({ type: 'uploading', message: `Uploading ${file.name}…` });
+    const formData = new FormData();
+    formData.append('file', file);
+    try {
+      const res = await fetch(`${API}/api/ingest`, { method: 'POST', body: formData });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || 'Upload failed');
+      }
+      const data = await res.json();
+      setUploadStatus({ type: 'success', message: data.message });
+      // Refresh stats
+      const statsRes = await fetch(`${API}/api/stats`);
+      setStats(await statsRes.json());
+      setTimeout(() => setUploadStatus(null), 4000);
+    } catch(e) {
+      setUploadStatus({ type: 'error', message: e.message });
+      setTimeout(() => setUploadStatus(null), 5000);
+    }
+  };
+
+  return (
+    <div className="app">
+      <Sidebar
+        stats={stats}
+        onUpload={handleUpload}
+        uploadStatus={uploadStatus}
+        settings={settings}
+        onSettingsChange={setSettings}
+        onClear={() => setMessages([])}
+      />
+
+      <main className="main">
+        {/* Header */}
+        <div className="chat-header">
+          <div>
+            <div className="chat-title">
+              <i className="fa fa-stethoscope" style={{marginRight:8,color:'#2563eb'}}></i>
+              Healthcare RAG Chatbot
+            </div>
+            <div className="chat-subtitle">Answers grounded in WHO Guidelines · FDA Drug Labels · Clinical Protocols</div>
+          </div>
+          <span className={`status-badge ${stats?.ready ? 'ready' : 'loading'}`} style={{fontSize:12}}>
+            <span className="status-dot"></span>
+            {stats?.ready ? 'Ready' : 'Initializing…'}
+          </span>
+        </div>
+
+        {/* Disclaimer */}
+        <div style={{padding:'8px 16px 0'}}>
+          <div className="disclaimer">
+            <i className="fa fa-exclamation-triangle"></i>
+            <span>
+              <strong>Disclaimer:</strong> For informational purposes only.
+              Not medical advice. Always consult a licensed healthcare professional.
+            </span>
+          </div>
+        </div>
+
+        {/* Messages */}
+        <div className="messages-container">
+          {messages.length === 0 ? (
+            <div className="welcome">
+              <div className="welcome-icon"><i className="fa fa-hospital"></i></div>
+              <h2>Ask a clinical question</h2>
+              <p>I answer from verified medical documents only — no hallucinations, always with source citations.</p>
+              <div className="suggestion-chips">
+                {SUGGESTIONS.map((s, i) => (
+                  <button key={i} className="chip" onClick={() => sendMessage(s)}>{s}</button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <>
+              {messages.map((msg, i) => <Message key={i} msg={msg} />)}
+              {loading && <TypingIndicator />}
+            </>
+          )}
+          <div ref={bottomRef} />
+        </div>
+
+        {/* Input */}
+        <div className="input-bar">
+          <div className="input-form">
+            <textarea
+              ref={textareaRef}
+              className="input-textarea"
+              rows={1}
+              placeholder="Ask about medical guidelines, drug interactions, clinical protocols…"
+              value={input}
+              onChange={handleInputChange}
+              onKeyDown={handleKeyDown}
+              disabled={loading}
+            />
+            <button
+              className="send-btn"
+              onClick={() => sendMessage()}
+              disabled={!input.trim() || loading}
+              title="Send (Enter)"
+            >
+              {loading
+                ? <i className="fa fa-spinner fa-spin"></i>
+                : <i className="fa fa-paper-plane"></i>
+              }
+            </button>
+          </div>
+          <div className="input-hint">Enter to send · Shift+Enter for new line</div>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

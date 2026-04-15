@@ -1,0 +1,50 @@
+# ── Web API ───────────────────────────────────────────────────────────────────
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+python-multipart==0.0.12
+
+# ── Core LangChain ────────────────────────────────────────────────────────────
+langchain-core>=0.3.0
+langchain-community>=0.3.0
+langchain-text-splitters>=0.3.0
+langchain-google-genai>=1.0.10
+
+# ── Vector Store ──────────────────────────────────────────────────────────────
+# Pinecone (cloud vector DB — free tier available at pinecone.io)
+pinecone>=5.0.0
+langchain-pinecone>=0.2.0
+
+# ChromaDB (local fallback — set VECTOR_DB=chroma to use instead)
+chromadb>=0.6.0
+
+# ── PDF Processing ────────────────────────────────────────────────────────────
+pypdf>=5.0.0
+
+# ── Environment ───────────────────────────────────────────────────────────────
+python-dotenv>=1.0.0
+
+# ── Utilities ─────────────────────────────────────────────────────────────────
+numpy>=1.24.0
+tqdm>=4.66.0
+
+# ╔══════════════════════════════════════════════════════════════════════════╗
+# ║               EMBEDDING PROVIDER DEPENDENCIES                           ║
+# ║   Install only what you need based on EMBEDDING_PROVIDER in .env        ║
+# ╠══════════════════════════════════════════════════════════════════════════╣
+# ║                                                                          ║
+# ║  ONNX (default) — already bundled with chromadb, no extra install       ║
+# ║                                                                          ║
+# ║  spaCy — uncomment + run: python -m spacy download en_core_web_lg       ║
+# spacy>=3.7.0
+#
+# ║  BERT / BioBERT — uncomment:                                            ║
+# transformers>=4.40.0
+# torch>=2.2.0
+#
+# ║  (Optional) GPU acceleration for BERT:                                  ║
+# torch>=2.2.0+cu118  # CUDA 11.8 — install separately from pytorch.org    ║
+# ╚══════════════════════════════════════════════════════════════════════════╝
+
+# ── Evaluation (optional) ─────────────────────────────────────────────────────
+# ragas>=0.2.0
+# datasets>=3.0.0

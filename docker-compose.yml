@@ -1,0 +1,48 @@
+version: "3.9"
+
+services:
+  # ── Healthcare RAG Chatbot ───────────────────────────────────────────────────
+  chatbot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: healthcare-rag-chatbot
+    ports:
+      - "8000:8000"          # FastAPI + React UI
+    env_file:
+      - .env                 # Loads OPENAI_API_KEY from your .env file
+    environment:
+      - CHROMA_PERSIST_DIR=/app/chroma_db
+    volumes:
+      # Persist ChromaDB across container restarts
+      - chroma_data:/app/chroma_db
+      # Mount your PDF documents (add new PDFs here without rebuilding)
+      - ./data/documents:/app/data/documents:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8501/_stcore/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+volumes:
+  # Named volume for ChromaDB — survives container removal
+  chroma_data:
+    driver: local
+
+# ── Usage ──────────────────────────────────────────────────────────────────────
+# 1. Copy .env.example to .env and add your OPENAI_API_KEY
+# 2. Run: docker-compose up --build
+# 3. Open: http://localhost:8501
+#
+# To add new documents without rebuilding:
+#   - Drop PDFs into ./data/documents/
+#   - docker-compose exec chatbot python -m src.ingestion --reset
+#   - Refresh the browser
+#
+# To stop:
+#   docker-compose down
+#
+# To remove all data (including ChromaDB):
+#   docker-compose down -v
